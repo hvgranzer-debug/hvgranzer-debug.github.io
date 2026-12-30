@@ -55,11 +55,24 @@
   .card.video { max-width: max(300px, min(960px, 72vh * var(--r, 1.778))); }
   .screen { position: relative; background: #0c0a08 var(--wood) center / cover no-repeat; line-height: 0; }
   .screen iframe { width: 100%; border: 0; display: block; aspect-ratio: var(--r, 1.778); background: #0c0a08; }
+  /* Vollbild: der Knopf oben rechts liegt über dem Google-Knopf „In neuem Tab öffnen“ */
+  .fs { position: absolute; top: 8px; right: 8px; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 14px; cursor: pointer;
+    background: #1f1912; color: var(--accent); display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  .fs svg, .big svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .big { width: 100%; margin-top: 16px; padding: 13px; border: 0; border-radius: 14px; background: var(--accent); color: #1b140c; cursor: pointer;
+    font: inherit; font-size: 17px; font-weight: 650; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .screen:fullscreen, .screen.full { width: 100vw; height: 100vh; height: 100dvh; background: #000; }
+  .screen.full { position: fixed; inset: 0; z-index: 10; }
+  .screen:fullscreen iframe, .screen.full iframe { width: 100%; height: 100%; aspect-ratio: auto; }
   .vbody { padding: 16px 22px 20px; }
   .vbody .head { display: flex; gap: 12px; align-items: flex-start; }
   .vbody .rune { font-size: 30px; line-height: 1; color: var(--accent); opacity: .85; }
   .vbody .sub { margin-bottom: 0; }
   .vbody .hint { margin-top: 12px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .cc { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--accent); border-radius: 14px; background: #2a2117; }
+  .cc b { flex: none; padding: 3px 8px; border: 2px solid var(--accent); border-radius: 6px; color: var(--accent); font-size: 16px; line-height: 1.15; letter-spacing: .06em; }
+  .cc span { font-size: 15px; line-height: 1.35; }
+  .cc small { display: block; color: var(--muted); font-size: 13px; }
   .vbody .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
   .vbody .acts > * { border: 1px solid var(--line); background: #2a2117; color: var(--accent); border-radius: 12px; padding: 9px 14px;
     font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
@@ -93,7 +106,38 @@
   const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/pub/`;
   const PARALLEL = 4;
 
+  // Sprache des Besuchers: Deutsch, Khmer, sonst Englisch
+  const TEXTS = {
+    de: { full: 'Vollbild', exit: 'Vollbild beenden', shared: 'Geteilt mit Asgard Memo', until: 'gültig bis', reload: 'Neu laden', download: 'Herunterladen',
+      subs: 'Untertitel', subsHow: 'Im Video auf CC tippen', loading: 'Lädt …', wait: 'Wird geladen …', play: 'Abspielen', pause: 'Pause',
+      fresh: 'Das Video wurde gerade erst geteilt. Google bereitet es noch auf – das dauert je nach Länge ein paar Minuten bis Stunden. Falls es noch nicht läuft, schau bitte später noch einmal vorbei.',
+      stale: 'Falls das Video nicht startet, lade es bitte neu.', gone: 'Dieser Link ist abgelaufen oder wurde zurückgezogen.', broken: 'Dieser Link ist unvollständig.',
+      ask: 'Bitte frag die Person, die dir den Link geschickt hat, nach einem neuen.', offline: 'Keine Verbindung – bitte Seite neu laden.',
+      uploading: 'Die Datei wird noch hochgeladen – bitte gleich neu laden.', failed: 'Laden fehlgeschlagen – bitte Seite neu laden.', noplay: 'Abspielen nicht möglich.' },
+    en: { full: 'Full screen', exit: 'Exit full screen', shared: 'Shared with Asgard Memo', until: 'available until', reload: 'Reload', download: 'Download',
+      subs: 'Subtitles', subsHow: 'Tap CC in the video', loading: 'Loading …', wait: 'Loading …', play: 'Play', pause: 'Pause',
+      fresh: 'This video was shared just now and Google is still preparing it. Depending on its length this takes a few minutes to hours. If it does not play yet, please come back later.',
+      stale: 'If the video does not start, please reload it.', gone: 'This link has expired or was withdrawn.', broken: 'This link is incomplete.',
+      ask: 'Please ask the person who sent you the link for a new one.', offline: 'No connection – please reload the page.',
+      uploading: 'The file is still being uploaded – please reload in a moment.', failed: 'Loading failed – please reload the page.', noplay: 'Playback is not possible.' },
+    km: { full: 'ពេញអេក្រង់', exit: 'ចាកចេញពីពេញអេក្រង់', shared: 'ចែករំលែកដោយ Asgard Memo', until: 'មានសុពលភាពដល់', reload: 'ផ្ទុកឡើងវិញ', download: 'ទាញយក',
+      subs: 'អក្សររត់', subsHow: 'ចុច CC នៅក្នុងវីដេអូ', loading: 'កំពុងផ្ទុក …', wait: 'កំពុងផ្ទុក …', play: 'ចាក់', pause: 'ផ្អាក',
+      fresh: 'វីដេអូនេះទើបតែត្រូវបានចែករំលែក។ Google កំពុងរៀបចំវា។ ប្រសិនបើវាមិនទាន់ចាក់បាន សូមត្រឡប់មកមើលម្តងទៀតនៅពេលក្រោយ។',
+      stale: 'ប្រសិនបើវីដេអូមិនចាក់ សូមផ្ទុកឡើងវិញ។', gone: 'តំណនេះផុតកំណត់ ឬត្រូវបានដកចេញហើយ។', broken: 'តំណនេះមិនពេញលេញ។',
+      ask: 'សូមសុំតំណថ្មីពីអ្នកដែលបានផ្ញើវាមក។', offline: 'គ្មានការតភ្ជាប់ – សូមផ្ទុកទំព័រឡើងវិញ។',
+      uploading: 'ឯកសារកំពុងបង្ហោះ – សូមសាកល្បងម្តងទៀតបន្តិចទៀត។', failed: 'ការផ្ទុកបានបរាជ័យ – សូមផ្ទុកទំព័រឡើងវិញ។', noplay: 'មិនអាចចាក់បាន។' },
+  };
+  const LANG = (navigator.languages || [navigator.language || 'en']).map((l) => l.slice(0, 2).toLowerCase()).find((l) => TEXTS[l]) || 'en';
+  const T = TEXTS[LANG];
+  const fmtDay = (d) => d.toLocaleDateString(LANG === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: LANG === 'en' ? 'short' : '2-digit', year: 'numeric' });
+  // Sprachname in der jeweiligen Sprache selbst („Deutsch“, „English“, „ខ្មែរ“)
+  const langName = (c) => { try { const n = new Intl.DisplayNames([c], { type: 'language' }).of(c); return n.charAt(0).toUpperCase() + n.slice(1); } catch { return c; } };
+  document.documentElement.lang = LANG;
+
   const $ = (id) => document.getElementById(id);
+  $('title').textContent = T.wait;
+  $('dla').textContent = '⬇ ' + T.download;
+  $('play').setAttribute('aria-label', T.play);
   const pid = decodeURIComponent(location.hash.slice(1)).replace(/[^A-Za-z0-9_-]/g, '');
   const audio = new Audio();
   audio.preload = 'auto';
@@ -103,7 +147,7 @@
   const status = (t, err) => { $('status').textContent = t || ''; $('status').className = 'status' + (err ? ' err' : ''); };
   const gone = (text) => {
     $('card').innerHTML = `<div class="art"></div><div class="gone"><div class="rune">ᛟ</div><h1>${text}</h1>
-      <div class="sub">Bitte frag die Person, die dir den Link geschickt hat, nach einem neuen.</div></div>`;
+      <div class="sub">${T.ask}</div></div>`;
   };
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -129,7 +173,19 @@
     const hint = el('div', 'hint'), acts = el('div', 'acts');
     txt.append(el('h1', '', title), el('div', 'sub', sub));
     head.append(el('div', 'rune', 'ᛟ'), txt);
-    body.append(head, hint, acts);
+    const icon = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+    const OPEN = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', CLOSE = 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5';
+    const corner = el('button', 'fs'), big = el('button', 'big');
+    big.innerHTML = icon(OPEN) + T.full;
+    body.append(head, big);
+    const subs = String((f.subs && f.subs.stringValue) || '').split(',').map((c) => c.trim()).filter((c) => /^[a-z]{2,3}$/.test(c));
+    if (subs.length) {
+      const cc = el('div', 'cc'), t = el('span', '', `${T.subs}: ${subs.map(langName).join(' · ')}`);
+      t.append(el('small', '', T.subsHow));
+      cc.append(el('b', '', 'CC'), t);
+      body.append(cc);
+    }
+    body.append(hint, acts);
     card.replaceChildren(screen, body);
     card.className = 'card video';
     const w = num('w'), hh = num('h');
@@ -140,20 +196,44 @@
     fr.allow = 'autoplay; fullscreen';
     fr.allowFullscreen = true;
     fr.title = title;
-    screen.append(fr);
+    screen.append(fr, corner);
+    // Ein Tipp = Vollbild. iPhones können das nur mit reinen Videos – dort füllt der Player stattdessen das ganze Fenster.
+    const isFull = () => document.fullscreenElement === screen || screen.classList.contains('full');
+    const paint = () => {
+      corner.innerHTML = icon(isFull() ? CLOSE : OPEN);
+      corner.title = isFull() ? T.exit : T.full;
+      corner.setAttribute('aria-label', corner.title);
+      document.documentElement.style.overflow = isFull() ? 'hidden' : '';
+    };
+    const toggle = async () => {
+      if (isFull()) {
+        screen.classList.remove('full');
+        if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      } else {
+        try {
+          if (!screen.requestFullscreen) throw new Error('nicht verfügbar');
+          await screen.requestFullscreen({ navigationUI: 'hide' });
+          if (w > hh && window.screen.orientation && window.screen.orientation.lock) window.screen.orientation.lock('landscape').catch(() => {});
+        } catch { screen.classList.add('full'); }
+      }
+      paint();
+    };
+    corner.onclick = toggle; big.onclick = toggle;
+    document.addEventListener('fullscreenchange', paint);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && screen.classList.contains('full')) toggle(); });
+    paint();
     hint.textContent = Date.now() - created < 6 * 3600 * 1000
-      ? 'Das Video wurde gerade erst geteilt. Google bereitet es noch auf – das dauert je nach Länge ein paar Minuten bis Stunden. Falls es noch nicht läuft, schau bitte später noch einmal vorbei.'
-      : 'Falls das Video nicht startet, lade es bitte neu.';
-    const again = el('button', '', '↻ Neu laden');
+      ? T.fresh : T.stale;
+    const again = el('button', '', '↻ ' + T.reload);
     again.onclick = () => { fr.src = fr.src; };
     acts.append(again);
   }
 
   async function load() {
-    if (!pid) { gone('Dieser Link ist unvollständig.'); return; }
+    if (!pid) { gone(T.broken); return; }
     let head;
     try { head = await getDoc(pid); }
-    catch (e) { if (e.gone) gone('Dieser Link ist abgelaufen oder wurde zurückgezogen.'); else status('Keine Verbindung – bitte Seite neu laden.', true); return; }
+    catch (e) { if (e.gone) gone(T.gone); else status(T.offline, true); return; }
     const f = head.fields || {};
     const name = f.name ? f.name.stringValue : 'Audio';
     const n = +(f.n && f.n.integerValue) || 0;
@@ -162,14 +242,14 @@
     const allowDl = !!(f.download && f.download.booleanValue);
     document.title = name.replace(/\.\w{2,5}$/, '') + ' – Asgard Memo';
     $('title').textContent = name.replace(/\.\w{2,5}$/, '');
-    $('sub').textContent = 'Geteilt mit Asgard Memo' + (exp && exp.getFullYear() < 9000 ? ' · gültig bis ' + exp.toLocaleDateString('de-DE') : '');
+    $('sub').textContent = T.shared + (exp && exp.getFullYear() < 9000 ? ` · ${T.until} ${fmtDay(exp)}` : '');
     if (f.drive && f.drive.stringValue) { showVideo(f, $('title').textContent, $('sub').textContent); return; }
-    if (!n) { status('Die Datei wird noch hochgeladen – bitte gleich neu laden.', true); return; }
+    if (!n) { status(T.uploading, true); return; }
 
     // Stücke laden (mehrere gleichzeitig), dann als Ganzes abspielen
     const parts = new Array(n);
     let done = 0, next = 0;
-    status('Lädt … 0 %');
+    status(T.loading + ' 0 %');
     const worker = async () => {
       while (next < n) {
         const k = next++;
@@ -180,11 +260,11 @@
         }
         done++;
         $('buf').style.width = (done / n * 100) + '%';
-        status(`Lädt … ${Math.round(done / n * 100)} %`);
+        status(`${T.loading} ${Math.round(done / n * 100)} %`);
       }
     };
     try { await Promise.all(Array.from({ length: Math.min(PARALLEL, n) }, worker)); }
-    catch (e) { if (e.gone) gone('Dieser Link ist abgelaufen oder wurde zurückgezogen.'); else status('Laden fehlgeschlagen – bitte Seite neu laden.', true); return; }
+    catch (e) { if (e.gone) gone(T.gone); else status(T.failed, true); return; }
     const blob = new Blob(parts, { type: mime });
     audio.src = URL.createObjectURL(blob);
     ready = true;
@@ -199,9 +279,9 @@
 
   const setIcon = () => {
     $('ico').innerHTML = audio.paused ? '<path d="M8 5.5v13l11-6.5z"/>' : '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
-    $('play').setAttribute('aria-label', audio.paused ? 'Abspielen' : 'Pause');
+    $('play').setAttribute('aria-label', audio.paused ? T.play : T.pause);
   };
-  $('play').onclick = () => { if (!ready) return; if (audio.paused) audio.play().catch(() => status('Abspielen nicht möglich.', true)); else audio.pause(); };
+  $('play').onclick = () => { if (!ready) return; if (audio.paused) audio.play().catch(() => status(T.noplay, true)); else audio.pause(); };
   audio.addEventListener('play', setIcon);
   audio.addEventListener('pause', setIcon);
   audio.addEventListener('ended', setIcon);
